@@ -31,6 +31,11 @@ public class AppointmentController {
         );
 
         model.addAttribute(
+                "currentRole",
+                appointmentService.getCurrentRole(auth.getName())
+        );
+
+        model.addAttribute(
                 "departments",
                 appointmentService.getDepartments()
         );

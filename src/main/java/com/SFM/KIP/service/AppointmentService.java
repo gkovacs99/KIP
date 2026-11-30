@@ -184,11 +184,54 @@ public class AppointmentService {
         appointmentRepository.save(appointment);
     }
 
+
     public List<Appointment> getMyAppointments(String email) {
 
-        User patient = getPatient(email);
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new EntityNotFoundException("A felhasználó nem található."));
 
-        return appointmentRepository.findPatientAppointments(patient.getId());
+        if (user.getRole() == null) {
+            throw new AccessDeniedException("A felhasználónak nincs szerepköre.");
+        }
+
+        return switch (user.getRole().getName()) {
+
+            case "USER" ->
+                    appointmentRepository.findPatientAppointments(user.getId());
+
+            case "DOCTOR" ->
+                    appointmentRepository.findDoctorAppointments(user.getId());
+
+            case "NURSE" -> {
+                if (user.getRoom() == null) {
+                    yield List.of();
+                }
+
+                yield appointmentRepository.findNurseAppointmentsByRoomId(
+                        user.getRoom().getId()
+                );
+            }
+
+            // DIRECTOR és SENIOR esetén az oldal elérhető,
+            // de egyelőre nem jelenítünk meg időpontokat.
+            case "SENIOR", "DIRECTOR" -> List.of();
+
+            default -> List.of();
+        };
+    }
+
+    public String getCurrentRole(String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new EntityNotFoundException("A felhasználó nem található."));
+
+        if (user.getRole() == null) {
+            throw new AccessDeniedException("A felhasználónak nincs szerepköre.");
+        }
+
+        return user.getRole().getName();
     }
 
     @Transactional

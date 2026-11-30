@@ -1,3 +1,4 @@
+
 package com.SFM.KIP.repository;
 
 import com.SFM.KIP.entity.Appointment;
@@ -13,16 +14,22 @@ import java.util.Optional;
 
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
 
-    List<Appointment> findByPatientAndStatusAndStartTimeAfterOrderByStartTimeAsc(User patient, AppointmentStatus status, LocalDateTime after);
+    List<Appointment> findByPatientAndStatusAndStartTimeAfterOrderByStartTimeAsc(
+            User patient,
+            AppointmentStatus status,
+            LocalDateTime after
+    );
 
     List<Appointment> findByPatientOrderByStartTimeDesc(User patient);
 
-    List<Appointment> findByDoctorAndStatusAndStartTimeBetweenOrderByStartTimeAsc(User doctor, AppointmentStatus status, LocalDateTime from, LocalDateTime to);
-
-    Optional<Appointment> findByIdAndPatient_Id(
-            Long id,
-            Long patientId
+    List<Appointment> findByDoctorAndStatusAndStartTimeBetweenOrderByStartTimeAsc(
+            User doctor,
+            AppointmentStatus status,
+            LocalDateTime from,
+            LocalDateTime to
     );
+
+    Optional<Appointment> findByIdAndPatient_Id(Long id, Long patientId);
 
     @Query("""
         SELECT COUNT(a) > 0
@@ -39,12 +46,45 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             @Param("cancelled") AppointmentStatus cancelled
     );
 
+    // Beteg: saját időpontok
     @Query("""
-    SELECT a
-    FROM Appointment a
-    JOIN FETCH a.doctor
-    WHERE a.patient.id = :patientId
-    ORDER BY a.startTime DESC
-""")
-    List<Appointment> findPatientAppointments(@Param("patientId") Long patientId);
+        SELECT a
+        FROM Appointment a
+        JOIN FETCH a.doctor
+        JOIN FETCH a.patient
+        JOIN FETCH a.room
+        WHERE a.patient.id = :patientId
+        ORDER BY a.startTime DESC
+    """)
+    List<Appointment> findPatientAppointments(
+            @Param("patientId") Long patientId
+    );
+
+    // Orvos: hozzá lefoglalt időpontok
+    @Query("""
+        SELECT a
+        FROM Appointment a
+        JOIN FETCH a.doctor
+        JOIN FETCH a.patient
+        JOIN FETCH a.room
+        WHERE a.doctor.id = :doctorId
+        ORDER BY a.startTime DESC
+    """)
+    List<Appointment> findDoctorAppointments(
+            @Param("doctorId") Long doctorId
+    );
+
+    // Nővér: a saját szobájához tartozó időpontok
+    @Query("""
+        SELECT a
+        FROM Appointment a
+        JOIN FETCH a.doctor
+        JOIN FETCH a.patient
+        JOIN FETCH a.room
+        WHERE a.room.id = :roomId
+        ORDER BY a.startTime DESC
+    """)
+    List<Appointment> findNurseAppointmentsByRoomId(
+            @Param("roomId") Long roomId
+    );
 }

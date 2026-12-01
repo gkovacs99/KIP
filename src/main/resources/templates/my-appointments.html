@@ -93,6 +93,60 @@
     <!-- Időpontok kártya -->
     <div class="row">
 
+        <!-- Új időpont foglalása kártya (csak USER számára) -->
+        <div th:if="${currentRole == 'USER'}" class="col-12 mb-4">
+
+            <div class="card shadow-sm border-start border-info border-4">
+
+                <div class="card-body">
+
+                    <h5 class="card-title text-info mb-3">
+                        Új időpont foglalása
+                    </h5>
+
+                    <form th:action="@{/my-appointments/book}" method="post">
+
+                        <div class="row g-3">
+
+                            <div class="col-md-4">
+                                <label for="departmentSelect" class="form-label">Osztály:</label>
+                                <select id="departmentSelect" class="form-select" required>
+                                    <option value="" selected disabled>Válassz osztályt...</option>
+                                    <option th:each="dept : ${departments}"
+                                            th:value="${dept.id}"
+                                            th:text="${dept.name}">
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label for="doctorSelect" class="form-label">Orvos:</label>
+                                <select id="doctorSelect" name="doctorId" class="form-select" disabled required>
+                                    <option value="" selected disabled>Először válassz osztályt...</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label for="slotSelect" class="form-label">Szabad időpont:</label>
+                                <select id="slotSelect" name="startTime" class="form-select" disabled required>
+                                    <option value="" selected disabled>Először válassz orvost...</option>
+                                </select>
+                            </div>
+
+                        </div>
+
+                        <div class="mt-3">
+                            <button type="submit" id="bookSubmitBtn" class="btn btn-info text-white" disabled>
+                                Időpont foglalása
+                            </button>
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+        </div>
+
         <div class="col-12 mb-4">
 
             <div class="card shadow-sm h-100 border-start border-info border-4">
@@ -148,11 +202,11 @@
                                 <th>Dátum</th>
                                 <th>Időpont</th>
 
-                                <th th:if="${currentRole == 'USER'}">
+                                <th th:if="${currentRole == 'USER' or currentRole == 'SENIOR' or currentRole == 'DIRECTOR'}">
                                     Orvos
                                 </th>
 
-                                <th th:if="${currentRole == 'DOCTOR' or currentRole == 'NURSE'}">
+                                <th th:if="${currentRole == 'DOCTOR' or currentRole == 'NURSE' or currentRole == 'SENIOR' or currentRole == 'DIRECTOR'}">
                                     Beteg
                                 </th>
 
@@ -180,11 +234,11 @@
                                     <span th:text="${#temporals.format(appointment.endTime, 'HH:mm')}"></span>
                                 </td>
 
-                                <td th:if="${currentRole == 'USER'}"
+                                <td th:if="${currentRole == 'USER' or currentRole == 'SENIOR' or currentRole == 'DIRECTOR'}"
                                     th:text="${appointment.doctor.name}">
                                 </td>
 
-                                <td th:if="${currentRole == 'DOCTOR' or currentRole == 'NURSE'}"
+                                <td th:if="${currentRole == 'DOCTOR' or currentRole == 'NURSE' or currentRole == 'SENIOR' or currentRole == 'DIRECTOR'}"
                                     th:text="${appointment.patient.name}">
                                 </td>
 
@@ -250,6 +304,79 @@
 
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script th:if="${currentRole == 'USER'}">
+    document.addEventListener('DOMContentLoaded', () => {
+        const departmentSelect = document.getElementById('departmentSelect');
+        const doctorSelect = document.getElementById('doctorSelect');
+        const slotSelect = document.getElementById('slotSelect');
+        const bookSubmitBtn = document.getElementById('bookSubmitBtn');
+
+        function resetSelect(select, placeholder) {
+            select.innerHTML = `<option value="" selected disabled>${placeholder}</option>`;
+            select.disabled = true;
+        }
+
+        departmentSelect.addEventListener('change', async () => {
+            const departmentId = departmentSelect.value;
+            resetSelect(doctorSelect, 'Orvosok betöltése...');
+            resetSelect(slotSelect, 'Először válassz orvost...');
+            bookSubmitBtn.disabled = true;
+
+            try {
+                const response = await fetch(`/appointments/doctors?departmentId=${encodeURIComponent(departmentId)}`);
+                const doctors = await response.json();
+
+                if (doctors.length === 0) {
+                    resetSelect(doctorSelect, 'Nincs elérhető orvos ezen az osztályon');
+                    return;
+                }
+
+                resetSelect(doctorSelect, 'Válassz orvost...');
+                doctors.forEach(doc => {
+                    const option = document.createElement('option');
+                    option.value = doc.id;
+                    option.textContent = doc.name;
+                    doctorSelect.appendChild(option);
+                });
+                doctorSelect.disabled = false;
+            } catch (e) {
+                resetSelect(doctorSelect, 'Hiba az orvosok betöltésekor');
+            }
+        });
+
+        doctorSelect.addEventListener('change', async () => {
+            const doctorId = doctorSelect.value;
+            resetSelect(slotSelect, 'Időpontok betöltése...');
+            bookSubmitBtn.disabled = true;
+
+            try {
+                const response = await fetch(`/appointments/slots?doctorId=${encodeURIComponent(doctorId)}`);
+                const slots = await response.json();
+
+                if (slots.length === 0) {
+                    resetSelect(slotSelect, 'Nincs szabad időpont ennél az orvosnál');
+                    return;
+                }
+
+                resetSelect(slotSelect, 'Válassz időpontot...');
+                slots.forEach(slot => {
+                    const option = document.createElement('option');
+                    option.value = slot.startTime;
+                    option.textContent = slot.label;
+                    slotSelect.appendChild(option);
+                });
+                slotSelect.disabled = false;
+            } catch (e) {
+                resetSelect(slotSelect, 'Hiba az időpontok betöltésekor');
+            }
+        });
+
+        slotSelect.addEventListener('change', () => {
+            bookSubmitBtn.disabled = !slotSelect.value;
+        });
+    });
+</script>
 
 </body>
 </html>

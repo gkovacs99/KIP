@@ -34,17 +34,13 @@ class LoginTestSameBrowser {
     private WebDriver driver;
     private WebDriverWait wait;
 
-    // ---------- Életciklus ----------
-
     @BeforeAll
     void startAppAndBrowser() {
-        // 1. Spring Boot alkalmazás indítása
         SpringApplication application = new SpringApplication(KipApplication.class);
         application.setAdditionalProfiles("dev");
         app = application.run("--server.port=8080");
         System.out.println("A KIP alkalmazás sikeresen elindult!");
 
-        // 2. Böngésző indítása
         ChromeOptions options = new ChromeOptions();
         options.addArguments(
                 "--disable-features=PasswordLeakDetection",
@@ -68,14 +64,12 @@ class LoginTestSameBrowser {
                 driver.quit();
             }
         } finally {
-            // Az app leállítása akkor is megtörténik, ha a böngésző bezárása hibázik
             if (app != null) {
                 app.close();
             }
         }
     }
 
-    /** Minden teszt előtt tiszta böngészőállapot és üres login oldal. */
     @BeforeEach
     void resetBrowser() {
         driver.get(BASE_URL);
@@ -87,8 +81,6 @@ class LoginTestSameBrowser {
         lassitas();
     }
 
-    // ---------- Tesztek ----------
-
     @Test
     void hibasJelszoEsetenHibauzenet() {
         login("fjanos@kip.hu", "hibasjelszo");
@@ -99,7 +91,6 @@ class LoginTestSameBrowser {
         assertEquals("Hibás e-mail cím vagy jelszó!", error.getText());
     }
 
-    /** Üres vagy hibás formátumú mezők: a böngésző nem engedi elküldeni. */
     @ParameterizedTest(name = "email=''{0}'', jelszo=''{1}'' -> ervenytelen mezo: {2}")
     @MethodSource("ervenytelenBemenetek")
     void ervenytelenBemenetetABongeszoElutasit(String email, String password, String mezo) {
@@ -125,7 +116,6 @@ class LoginTestSameBrowser {
         );
     }
 
-    /** Minden szerepkör: belépés + menüpontok ellenőrzése. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("szerepkorok")
     void szerepkorJogosultsagok(String szerep, String email, String jelszo,
@@ -152,14 +142,11 @@ class LoginTestSameBrowser {
         );
     }
 
-    /** Az első {@code darab} menüpont látszik, a többi nem. */
     private static Arguments szerep(String nev, String email, String jelszo,
                                     List<String> osszes, int darab) {
         return Arguments.of(nev, email, jelszo,
                 osszes.subList(0, darab), osszes.subList(darab, osszes.size()));
     }
-
-    // ---------- Segédmetódusok ----------
 
     private void lassitas() {
         if (TEST_DELAY <= 0) {
@@ -178,7 +165,6 @@ class LoginTestSameBrowser {
         lassitas();
     }
 
-    /** Kitölti és elküldi a login űrlapot. */
     private void login(String email, String password) {
         type("email", email);
         type("password", password);
@@ -186,7 +172,6 @@ class LoginTestSameBrowser {
         lassitas();
     }
 
-    /** Sikeres belépés ellenőrzése; hiba esetén a login oldal üzenetével bukik. */
     private void assertDashboardLoaded(String email) {
         wait.until(ExpectedConditions.or(
                 ExpectedConditions.urlContains("/dashboard"),

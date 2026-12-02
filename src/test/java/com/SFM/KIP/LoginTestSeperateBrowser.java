@@ -32,8 +32,6 @@ class LoginTestSeperateBrowser {
     private WebDriver driver;
     private WebDriverWait wait;
 
-    // ---------- Életciklus ----------
-
     @BeforeAll
     void startApp() {
         SpringApplication application = new SpringApplication(KipApplication.class);
@@ -66,8 +64,6 @@ class LoginTestSeperateBrowser {
         }
     }
 
-    // ---------- Tesztek ----------
-
     @Test
     void hibasJelszoEsetenHibauzenet() {
         openLogin();
@@ -81,7 +77,6 @@ class LoginTestSeperateBrowser {
         assertEquals("Hibás e-mail cím vagy jelszó!", error.getText());
     }
 
-    /** Üres vagy hibás formátumú mezők: a böngésző nem engedi elküldeni. */
     @ParameterizedTest(name = "email=''{0}'', jelszo=''{1}'' -> ervenytelen mezo: {2}")
     @MethodSource("ervenytelenBemenetek")
     void ervenytelenBemenetetABongeszoElutasit(String email, String password, String mezo) {
@@ -108,7 +103,6 @@ class LoginTestSeperateBrowser {
         );
     }
 
-    /** Minden szerepkör: belépés + menüpontok ellenőrzése. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("szerepkorok")
     void szerepkorJogosultsagok(String szerep, String email, String jelszo,
@@ -154,8 +148,6 @@ class LoginTestSeperateBrowser {
         return Arguments.of(nev, email, jelszo,
                 osszes.subList(0, darab), osszes.subList(darab, osszes.size()));
     }
-
-    // ---------- Segédmetódusok ----------
 
     private void lassitas() {
         if (TEST_DELAY <= 0) {

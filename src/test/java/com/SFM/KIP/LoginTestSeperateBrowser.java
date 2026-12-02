@@ -26,7 +26,6 @@ class LoginTestSeperateBrowser {
     private static final String BASE_URL = "http://localhost:8080/login";
     private static final String SUBMIT = "#loginForm button[type='submit']";
 
-    /** Lassítás ms-ban. 0-ra állítva teljesen kikapcsol. */
     private static final int TEST_DELAY = 300;
 
     private ConfigurableApplicationContext app;

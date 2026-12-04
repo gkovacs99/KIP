@@ -55,7 +55,7 @@ public class DashboardController {
         }
 
         if (currentUser.getRole().getName().equals("NURSE")) {
-            model.addAttribute("pendingDuties",
+            model.addAttribute("myDuties",
                     dutyShiftRepository.findAllByNurse_IdOrderByDateAscStartTimeAsc(
                             currentUser.getId()
                     ));

@@ -86,6 +86,10 @@ public class DutyController {
             );
         }
 
+        if (hasRole(currentUser, "NURSE")) {
+            model.addAttribute("myDuties", dutyShiftRepository.findAllByNurse_IdOrderByDateAscStartTimeAsc(currentUser.getId()));
+        }
+
         return "duties";
     }
 

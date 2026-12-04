@@ -100,8 +100,7 @@
 
 
     <!-- ORVOS: SAJÁT ÜGYELETEK -->
-    <div th:if="${currentRole != 'NURSE'}"
-         class="card shadow-sm border-0 mb-4">
+    <div class="card shadow-sm border-0 mb-4">
 
         <div class="card-header bg-info text-white">
             <h5 class="mb-0">Saját ügyeleteim</h5>
@@ -123,6 +122,7 @@
                     <tr>
                         <th>Dátum</th>
                         <th>Időpont</th>
+                        <th>Orvos</th>
                         <th>Nővér</th>
                         <th>Állapot</th>
                         <th>Típus</th>
@@ -141,6 +141,7 @@
                             <span th:text="${duty.endTime}"></span>
                         </td>
 
+                        <td th:text="${duty.employee.name}"></td>
                         <td th:text="${duty.nurse != null ? duty.nurse.name : '-'}"></td>
 
                         <td>

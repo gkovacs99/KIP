@@ -74,6 +74,7 @@ public class DevDataLoader implements CommandLineRunner {
         u.setRole(roleRepository.findByName(roleName).orElseThrow());
         u.setDepartment(department);
         u.setSpecialization(specialization);
+        u.setPhone("+36 30 000 0000");
         return userRepository.save(u);
     }
 

@@ -81,6 +81,7 @@ public class DataInitializer implements CommandLineRunner {
         admin.setEmail(adminEmail);
         admin.setPassword(passwordEncoder.encode(adminPassword));
         admin.setRole(director);
+        admin.setPhone("+36 1 000 0000");
         userRepository.save(admin);
 
         System.out.println(">>> Törzsadatok betöltve, igazgatói fiók: " + adminEmail);

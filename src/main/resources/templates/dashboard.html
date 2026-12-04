@@ -41,26 +41,6 @@
                     </a>
                 </li>
 
-                <!-- Orvosi funkciók -->
-                <li class="nav-item" th:if="${currentRole == 'DOCTOR' || currentRole == 'SENIOR' || currentRole == 'DIRECTOR'}">
-                    <a class="nav-link text-white" th:href="@{/consultation-days}">
-                        Rendelési napjaim
-                    </a>
-                </li>
-
-                <!-- Vezető orvosi funkciók -->
-                <li class="nav-item" th:if="${currentRole == 'SENIOR' || currentRole == 'DIRECTOR'}">
-                    <a class="nav-link text-white" th:href="@{/schedule}">
-                        Beosztások
-                    </a>
-                </li>
-
-                <li class="nav-item" th:if="${currentRole == 'SENIOR' || currentRole == 'DIRECTOR'}">
-                    <a class="nav-link text-white" th:href="@{/rooms}">
-                        Rendelők
-                    </a>
-                </li>
-
                 <!-- Igazgatói funkciók -->
                 <li class="nav-item" th:if="${currentRole == 'DIRECTOR'}">
                     <a class="nav-link text-white" th:href="@{/admin}">

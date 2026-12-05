@@ -29,7 +29,12 @@ public class Appointment {
     private Room room;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name ="consultation_day_id")
+    @JoinColumn(name = "duty_shift_id", nullable = false)
+    private DutyShift dutyShift;
+
+    /* Nem kötelező később törölhető */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "consultation_day_id", nullable = true)
     private ConsultationDay consultationDay;
 
     @Column(nullable = false)

@@ -1,3 +1,4 @@
+
 package com.SFM.KIP.service;
 
 import com.SFM.KIP.dto.AppointmentSlot;
@@ -23,18 +24,18 @@ public class AppointmentService {
     private static final int SEARCH_DAYS = 90;
 
     private final AppointmentRepository appointmentRepository;
-    private final ConsultationDayRepository consultationDayRepository;
+    private final DutyShiftRepository dutyShiftRepository;
     private final UserRepository userRepository;
     private final DepartmentRepository departmentRepository;
 
     public AppointmentService(
             AppointmentRepository appointmentRepository,
-            ConsultationDayRepository consultationDayRepository,
+            DutyShiftRepository dutyShiftRepository,
             UserRepository userRepository,
             DepartmentRepository departmentRepository
     ) {
         this.appointmentRepository = appointmentRepository;
-        this.consultationDayRepository = consultationDayRepository;
+        this.dutyShiftRepository = dutyShiftRepository;
         this.userRepository = userRepository;
         this.departmentRepository = departmentRepository;
     }
@@ -54,47 +55,41 @@ public class AppointmentService {
 
     public List<AppointmentSlot> getAvailableSlots(Long doctorId) {
 
-        User doctor = userRepository.findById(doctorId)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Az orvos nem található."));
-
-        if (!doctor.isActive()
-                || doctor.getRole() == null
-                || !"DOCTOR".equals(doctor.getRole().getName())) {
-            throw new IllegalArgumentException("A kiválasztott orvos nem elérhető.");
-        }
+        User doctor = getAvailableDoctor(doctorId);
 
         LocalDate today = LocalDate.now();
         LocalDate lastDay = today.plusDays(SEARCH_DAYS);
+        LocalDateTime now = LocalDateTime.now();
 
-        List<ConsultationDay> consultationDays =
-                consultationDayRepository.findAvailableConsultationDays(
-                        doctorId,
-                        today,
-                        lastDay
-                );
+        List<DutyShift> dutyShifts =
+                dutyShiftRepository
+                        .findByEmployee_IdAndStatusAndDateBetweenOrderByDateAscStartTimeAsc(
+                                doctorId,
+                                DutyStatus.APPROVED,
+                                today,
+                                lastDay
+                        );
 
         List<AppointmentSlot> availableSlots = new ArrayList<>();
 
-        LocalDateTime now = LocalDateTime.now();
+        for (DutyShift shift : dutyShifts) {
 
-        for (ConsultationDay day : consultationDays) {
-
-            LocalDate date = day.getDate();
-
-            LocalTime currentTime = day.getStartTime();
-            LocalTime endTime = day.getEndTime();
+            LocalTime currentTime = shift.getStartTime();
+            LocalTime endTime = shift.getEndTime();
 
             while (!currentTime.plusMinutes(SLOT_DURATION).isAfter(endTime)) {
 
-                LocalDateTime slotStart = LocalDateTime.of(date, currentTime);
-                LocalDateTime slotEnd = slotStart.plusMinutes(SLOT_DURATION);
+                LocalDateTime slotStart =
+                        LocalDateTime.of(shift.getDate(), currentTime);
+
+                LocalDateTime slotEnd =
+                        slotStart.plusMinutes(SLOT_DURATION);
 
                 if (slotStart.isAfter(now)) {
 
                     boolean occupied =
                             appointmentRepository.isSlotOccupied(
-                                    doctorId,
+                                    doctor.getId(),
                                     slotStart,
                                     slotEnd,
                                     AppointmentStatus.CANCELLED
@@ -105,9 +100,16 @@ public class AppointmentService {
                         String label = slotStart.toString()
                                 .replace("T", " ");
 
-                        availableSlots.add(
-                                new AppointmentSlot(slotStart, label)
-                        );
+                        boolean alreadyAdded = availableSlots.stream()
+                                .anyMatch(slot ->
+                                        slot.startTime().equals(slotStart)
+                                );
+
+                        if (!alreadyAdded) {
+                            availableSlots.add(
+                                    new AppointmentSlot(slotStart, label)
+                            );
+                        }
                     }
                 }
 
@@ -126,64 +128,85 @@ public class AppointmentService {
     ) {
 
         User patient = getPatient(email);
+        User doctor = getAvailableDoctor(doctorId);
 
-        User doctor = userRepository.findById(doctorId)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Az orvos nem található."));
+        if (startTime == null) {
+            throw new IllegalArgumentException(
+                    "Érvénytelen időpont."
+            );
+        }
 
-        if (!doctor.isActive()
-                || doctor.getRole() == null
-                || !"DOCTOR".equals(doctor.getRole().getName())) {
-            throw new IllegalArgumentException("A kiválasztott orvos nem elérhető.");
+        if (doctor.getRoom() == null) {
+            throw new IllegalArgumentException(
+                    "A kiválasztott orvoshoz nincs rendelő hozzárendelve."
+            );
         }
 
         LocalDate date = startTime.toLocalDate();
-
-        List<ConsultationDay> days =
-                consultationDayRepository.findAvailableConsultationDays(
-                        doctorId,
-                        date,
-                        date
-                );
-
+        LocalDateTime now = LocalDateTime.now();
         LocalDateTime endTime = startTime.plusMinutes(SLOT_DURATION);
 
-        ConsultationDay selectedDay = days.stream()
-                .filter(day ->
-                        !startTime.toLocalTime().isBefore(day.getStartTime())
-                                && !endTime.toLocalTime().isAfter(day.getEndTime()))
-                .filter(day ->
-                        !startTime.isBefore(LocalDateTime.now()))
-                .filter(day ->
-                        startTime.getMinute() % SLOT_DURATION == 0
-                                && startTime.getSecond() == 0
-                                && startTime.getNano() == 0)
-                .filter(day ->
-                        !appointmentRepository.isSlotOccupied(
+        if (!startTime.isAfter(now)) {
+            throw new IllegalArgumentException(
+                    "Múltbeli időpontra nem lehet foglalni."
+            );
+        }
+
+        if (startTime.getSecond() != 0
+                || startTime.getNano() != 0
+                || startTime.getMinute() % SLOT_DURATION != 0) {
+            throw new IllegalArgumentException(
+                    "Érvénytelen időpont."
+            );
+        }
+
+        List<DutyShift> dutyShifts =
+                dutyShiftRepository
+                        .findByEmployee_IdAndStatusAndDateBetweenOrderByDateAscStartTimeAsc(
                                 doctorId,
-                                startTime,
-                                endTime,
-                                AppointmentStatus.CANCELLED
-                        ))
+                                DutyStatus.APPROVED,
+                                date,
+                                date
+                        );
+
+        DutyShift selectedShift = dutyShifts.stream()
+                .filter(shift ->
+                        !startTime.toLocalTime().isBefore(shift.getStartTime())
+                                && !endTime.toLocalTime().isAfter(shift.getEndTime())
+                )
                 .findFirst()
                 .orElseThrow(() ->
                         new IllegalArgumentException(
-                                "A kiválasztott időpont már nem elérhető."
-                        ));
+                                "A kiválasztott időpont nem tartozik jóváhagyott ügyelethez."
+                        )
+                );
+
+        boolean occupied =
+                appointmentRepository.isSlotOccupied(
+                        doctorId,
+                        startTime,
+                        endTime,
+                        AppointmentStatus.CANCELLED
+                );
+
+        if (occupied) {
+            throw new IllegalArgumentException(
+                    "A kiválasztott időpont már nem elérhető."
+            );
+        }
 
         Appointment appointment = new Appointment();
 
         appointment.setPatient(patient);
         appointment.setDoctor(doctor);
-        appointment.setConsultationDay(selectedDay);
-        appointment.setRoom(selectedDay.getRoom());
+        appointment.setDutyShift(selectedShift);
+        appointment.setRoom(doctor.getRoom());
         appointment.setStartTime(startTime);
         appointment.setEndTime(endTime);
         appointment.setStatus(AppointmentStatus.BOOKED);
 
         appointmentRepository.save(appointment);
     }
-
 
     public List<Appointment> getMyAppointments(String email) {
 
@@ -192,7 +215,9 @@ public class AppointmentService {
                         new EntityNotFoundException("A felhasználó nem található."));
 
         if (user.getRole() == null) {
-            throw new AccessDeniedException("A felhasználónak nincs szerepköre.");
+            throw new AccessDeniedException(
+                    "A felhasználónak nincs szerepköre."
+            );
         }
 
         return switch (user.getRole().getName()) {
@@ -213,8 +238,6 @@ public class AppointmentService {
                 );
             }
 
-            // DIRECTOR és SENIOR esetén az oldal elérhető,
-            // de egyelőre nem jelenítünk meg időpontokat.
             case "SENIOR", "DIRECTOR" -> List.of();
 
             default -> List.of();
@@ -228,7 +251,9 @@ public class AppointmentService {
                         new EntityNotFoundException("A felhasználó nem található."));
 
         if (user.getRole() == null) {
-            throw new AccessDeniedException("A felhasználónak nincs szerepköre.");
+            throw new AccessDeniedException(
+                    "A felhasználónak nincs szerepköre."
+            );
         }
 
         return user.getRole().getName();
@@ -245,12 +270,31 @@ public class AppointmentService {
                         new EntityNotFoundException("Az időpont nem található."));
 
         if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
-            throw new IllegalArgumentException("Ez az időpont már le van mondva.");
+            throw new IllegalArgumentException(
+                    "Ez az időpont már le van mondva."
+            );
         }
 
         appointment.setStatus(AppointmentStatus.CANCELLED);
 
         appointmentRepository.save(appointment);
+    }
+
+    private User getAvailableDoctor(Long doctorId) {
+
+        User doctor = userRepository.findById(doctorId)
+                .orElseThrow(() ->
+                        new EntityNotFoundException("Az orvos nem található."));
+
+        if (!doctor.isActive()
+                || doctor.getRole() == null
+                || !"DOCTOR".equals(doctor.getRole().getName())) {
+            throw new IllegalArgumentException(
+                    "A kiválasztott orvos nem elérhető."
+            );
+        }
+
+        return doctor;
     }
 
     private User getPatient(String email) {

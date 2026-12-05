@@ -1,17 +1,21 @@
+
 package com.SFM.KIP.controller;
 
+import com.SFM.KIP.entity.AppointmentStatus;
 import com.SFM.KIP.entity.DutyStatus;
 import com.SFM.KIP.entity.User;
+import com.SFM.KIP.repository.AppointmentRepository;
 import com.SFM.KIP.repository.DutyShiftRepository;
 import com.SFM.KIP.repository.UserRepository;
+
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Controller
@@ -19,8 +23,12 @@ public class DashboardController {
 
     @Autowired
     private UserRepository userRepository;
+
     @Autowired
     private DutyShiftRepository dutyShiftRepository;
+
+    @Autowired
+    private AppointmentRepository appointmentRepository;
 
     private User getCurrentUser(Authentication auth) {
         return userRepository.findByEmail(auth.getName())
@@ -28,14 +36,16 @@ public class DashboardController {
     }
 
     @GetMapping("/dashboard")
-    public String dashboard(Model model, Authentication auth, HttpServletRequest request){
-        String username = auth.getName();
+    public String dashboard(
+            Model model,
+            Authentication auth,
+            HttpServletRequest request
+    ) {
+
         User currentUser = getCurrentUser(auth);
+        String role = currentUser.getRole().getName();
 
-        User user = userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        model.addAttribute("currentRole", user.getRole().getName());
+        model.addAttribute("currentRole", role);
 
         model.addAttribute("upcomingAppointments", List.of());
         model.addAttribute("pendingProposals", List.of());
@@ -45,29 +55,47 @@ public class DashboardController {
         model.addAttribute("unassignedRooms", 0);
         model.addAttribute("employeeCount", 0);
 
-        model.addAttribute("currentRole", currentUser.getRole().getName());
+        if ("USER".equals(role)) {
 
-        if (!currentUser.getRole().getName().equals("NURSE")) {
-            model.addAttribute("myDuties",
+            model.addAttribute(
+                    "upcomingAppointments",
+                    appointmentRepository
+                            .findByPatientAndStatusAndStartTimeAfterOrderByStartTimeAsc(
+                                    currentUser,
+                                    AppointmentStatus.BOOKED,
+                                    LocalDateTime.now()
+                            )
+            );
+        }
+
+        if (!"NURSE".equals(role)) {
+
+            model.addAttribute(
+                    "myDuties",
                     dutyShiftRepository.findAllByEmployee_IdOrderByDateAscStartTimeAsc(
                             currentUser.getId()
-                    ));
+                    )
+            );
         }
 
-        if (currentUser.getRole().getName().equals("NURSE")) {
-            model.addAttribute("myDuties",
+        if ("NURSE".equals(role)) {
+
+            model.addAttribute(
+                    "myDuties",
                     dutyShiftRepository.findAllByNurse_IdOrderByDateAscStartTimeAsc(
                             currentUser.getId()
-                    ));
+                    )
+            );
         }
 
-        if (currentUser.getRole().getName().equals("SENIOR")
-                || currentUser.getRole().getName().equals("DIRECTOR")) {
+        if ("SENIOR".equals(role) || "DIRECTOR".equals(role)) {
 
-            model.addAttribute("pendingDuties",
+            model.addAttribute(
+                    "pendingDuties",
                     dutyShiftRepository.findAllByStatusOrderByDateAscStartTimeAsc(
                             DutyStatus.PENDING
-                    ));
+                    )
+            );
         }
 
         return "dashboard";

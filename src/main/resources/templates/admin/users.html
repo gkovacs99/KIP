@@ -13,12 +13,7 @@
 
 <body class="bg-light">
 
-<nav class="navbar navbar-dark bg-dark">
-    <div class="container">
-        <a class="navbar-brand" th:href="@{/admin}">KIP Admin</a>
-        <a class="btn btn-outline-light btn-sm" th:href="@{/admin}">Vissza</a>
-    </div>
-</nav>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
 
 <div class="container py-5">
 

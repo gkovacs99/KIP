@@ -4,7 +4,9 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 
-<nav th:fragment="navbar" class="navbar navbar-expand navbar-dark bg-info shadow-sm">
+<nav th:fragment="navbar"
+     class="navbar navbar-expand-lg navbar-dark shadow-sm"
+     th:classappend="${#authorization.expression('hasRole(''DIRECTOR'')')} ? 'bg-dark' : 'bg-info'">
     <div class="container-fluid">
         <a class="navbar-brand fw-bold" th:href="@{/dashboard}">KIP Rendszer</a>
 

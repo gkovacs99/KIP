@@ -14,55 +14,7 @@
 
 <body class="bg-light">
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-info shadow-sm">
-    <div class="container-fluid">
-
-        <a class="navbar-brand fw-bold" th:href="@{/dashboard}">KIP Rendszer</a>
-
-        <button class="navbar-toggler" type="button"
-                data-bs-toggle="collapse" data-bs-target="#navbarNav">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav me-auto">
-
-                <!-- BETEG: Időpontfoglalás -->
-                <li class="nav-item" th:if="${currentRole == 'USER' || currentRole == 'NURSE' || currentRole == 'DOCTOR' || currentRole == 'SENIOR' || currentRole == 'DIRECTOR'}">
-                    <a class="nav-link text-white" th:href="@{/my-appointments}">
-                        Időpontfoglalás
-                    </a>
-                </li>
-
-                <!-- Ápolói funkciók -->
-                <li class="nav-item" th:if="${currentRole == 'NURSE' || currentRole == 'DOCTOR' || currentRole == 'SENIOR' || currentRole == 'DIRECTOR'}">
-                    <a class="nav-link text-white" th:href="@{/duties}">
-                        Ügyeleteim
-                    </a>
-                </li>
-
-                <!-- Igazgatói funkciók -->
-                <li class="nav-item" th:if="${currentRole == 'DIRECTOR'}">
-                    <a class="nav-link text-white" th:href="@{/admin}">
-                        Adminisztráció
-                    </a>
-                </li>
-
-            </ul>
-
-            <ul class="navbar-nav">
-                <li class="nav-item">
-                    <form th:action="@{/logout}" method="post">
-                        <button type="submit" class="nav-link text-white btn btn-info">
-                            Kijelentkezés
-                        </button>
-                    </form>
-                </li>
-            </ul>
-
-        </div>
-    </div>
-</nav>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
 
 <div class="container mt-5">
 

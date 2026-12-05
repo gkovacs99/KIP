@@ -1,5 +1,6 @@
-package com.SFM.KIP;
+package com.SFM.KIP.selenium;
 
+import com.SFM.KIP.KipApplication;
 import org.junit.jupiter.api.*;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
@@ -17,7 +18,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class RegTestSameBrowser {
+
+class RegTestSeperateBrowser {
 
     private static final String REGISTER_URL = "http://localhost:8080/register";
     private static final String VALID_PASSWORD = "TesztJelszo123!";
@@ -29,39 +31,38 @@ class RegTestSameBrowser {
     private WebDriverWait wait;
 
     @BeforeAll
-    void startAppAndBrowser() {
+    void startApp() {
         SpringApplication application = new SpringApplication(KipApplication.class);
         application.setAdditionalProfiles("dev");
         app = application.run("--server.port=8080");
         System.out.println("A KIP alkalmazás sikeresen elindult!");
-
-        driver = new ChromeDriver();
-        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
-        driver.manage().window().maximize();
-        lassitas();
     }
 
     @AfterAll
-    void stopBrowserAndApp() {
-        try {
-            if (driver != null) {
-                lassitas();
-                driver.quit();
-            }
-        } finally {
-            if (app != null) {
-                app.close();
-                System.out.println("A KIP alkalmazás sikeresen leállt!");
-            }
+    void stopApp() {
+        if (app != null) {
+            app.close();
+            System.out.println("A KIP alkalmazás sikeresen leállt!");
         }
     }
 
     @BeforeEach
-    void openRegisterPage() {
-        driver.get(REGISTER_URL);
+    void startBrowser() {
+        driver = new ChromeDriver();
+        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        driver.manage().window().maximize();
         lassitas();
+        openRegisterPage();
     }
 
+    @AfterEach
+    void stopBrowser() {
+        if (driver != null) {
+            lassitas();
+            driver.quit();
+            driver = null;
+        }
+    }
 
     @Test
     void sikeresRegisztracio() {
@@ -113,7 +114,6 @@ class RegTestSameBrowser {
 
         register("Selenium Teszt", email, uniquePhone(), VALID_PASSWORD, VALID_PASSWORD);
         wait.until(ExpectedConditions.urlContains("/login"));
-        lassitas();
 
         openRegisterPage();
         register("Második Selenium Teszt", email, uniquePhone(), VALID_PASSWORD, VALID_PASSWORD);
@@ -122,6 +122,11 @@ class RegTestSameBrowser {
                 errorText("#email ~ .text-danger"));
     }
 
+    private void openRegisterPage() {
+        driver.get(REGISTER_URL);
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("name")));
+        lassitas();
+    }
 
     private void register(String name, String email, String phone, String password, String confirm) {
         type("name", name);
@@ -156,7 +161,7 @@ class RegTestSameBrowser {
     }
 
     private static String uniqueEmail() {
-        return "selenium_" + UUID.randomUUID() + "@test.hu";
+        return "selenium_" + UUID.randomUUID() + "@gmail.com";
     }
 
     private static String uniquePhone() {

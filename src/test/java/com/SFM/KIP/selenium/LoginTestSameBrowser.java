@@ -1,5 +1,6 @@
-package com.SFM.KIP;
+package com.SFM.KIP.selenium;
 
+import com.SFM.KIP.KipApplication;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -28,11 +29,23 @@ class LoginTestSameBrowser {
     private static final String BASE_URL = "http://localhost:8080/login";
     private static final String SUBMIT = "#loginForm button[type='submit']";
 
+    /** Lassítás ms-ban. 0-ra állítva teljesen kikapcsol. */
     private static final int TEST_DELAY = 300;
+
+    // Dashboard kártyák címei (a dashboard.html sorrendjében)
+    private static final String KOZELGO = "Közelgő időpontok";
+    private static final String SAJAT_UGYELET = "Saját ügyeleteim";
+    private static final String FUGGO_KERELEM = "Függőben lévő ügyeleti kérelmek";
+    private static final String ORVOSOK_IDOPONTJAI = "Orvosok időpontjai";
+    private static final String RENDELESI_NAPOK = "Saját rendelési napok";
+    private static final String KIOSZTATLAN_SZOBAK = "Kiosztatlan szobák";
+    private static final String OSSZES_ALKALMAZOTT = "Összes alkalmazott";
 
     private ConfigurableApplicationContext app;
     private WebDriver driver;
     private WebDriverWait wait;
+
+    // ---------- Életciklus ----------
 
     @BeforeAll
     void startAppAndBrowser() {
@@ -70,6 +83,7 @@ class LoginTestSameBrowser {
         }
     }
 
+    /** Minden teszt előtt tiszta böngészőállapot és üres login oldal. */
     @BeforeEach
     void resetBrowser() {
         driver.get(BASE_URL);
@@ -81,6 +95,8 @@ class LoginTestSameBrowser {
         lassitas();
     }
 
+    // ---------- Tesztek ----------
+
     @Test
     void hibasJelszoEsetenHibauzenet() {
         login("fjanos@kip.hu", "hibasjelszo");
@@ -91,6 +107,7 @@ class LoginTestSameBrowser {
         assertEquals("Hibás e-mail cím vagy jelszó!", error.getText());
     }
 
+    /** Üres vagy hibás formátumú mezők: a böngésző nem engedi elküldeni. */
     @ParameterizedTest(name = "email=''{0}'', jelszo=''{1}'' -> ervenytelen mezo: {2}")
     @MethodSource("ervenytelenBemenetek")
     void ervenytelenBemenetetABongeszoElutasit(String email, String password, String mezo) {
@@ -116,37 +133,50 @@ class LoginTestSameBrowser {
         );
     }
 
+    /** Belépés után: a menü és a dashboard kártyái pontosan az elvártak. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("szerepkorok")
     void szerepkorJogosultsagok(String szerep, String email, String jelszo,
-                                List<String> lathato, List<String> nemLathato) {
+                                List<String> elvartMenu, List<String> elvartKartyak) {
         login(email, jelszo);
         assertDashboardLoaded(email);
 
-        lathato.forEach(m ->
-                assertTrue(isMenuVisible(m), "'" + m + "' látszódjon (" + szerep + ")"));
-        nemLathato.forEach(m ->
-                assertFalse(isMenuVisible(m), "'" + m + "' ne látszódjon (" + szerep + ")"));
+        List<String> menu = visibleTexts("//nav//a");
+        System.out.println(szerep + " menü: " + menu);
+        assertEquals(elvartMenu, menu, szerep + " menüje eltér az elvárttól");
+
+        List<String> kartyak = visibleTexts("//div[contains(@class,'card-body')]//h5");
+        System.out.println(szerep + " kártyák: " + kartyak);
+        assertEquals(elvartKartyak, kartyak, szerep + " dashboard kártyái eltérnek az elvárttól");
     }
 
     static Stream<Arguments> szerepkorok() {
-        List<String> osszes = List.of("Időpontfoglalás", "Ügyeleteim", "Rendelési napjaim",
-                "Beosztások", "Rendelők", "Adminisztráció");
+        // A sec:authorize figyelembe veszi a szerepkör-hierarchiát,
+        // ezért a magasabb szerepkörök az alacsonyabbak kártyáit és menüpontjait is látják.
+        List<String> userMenu = List.of("KIP Rendszer", "Időpontok");
+        List<String> staffMenu = List.of("KIP Rendszer", "Időpontok", "Ügyeletek");
+        List<String> directorMenu = List.of(
+                "KIP Admin", "Főoldal", "Időpontok", "Ügyeletek", "Adminisztráció");
+
+        List<String> userCards = List.of(KOZELGO);
+        List<String> nurseCards = List.of(KOZELGO, SAJAT_UGYELET, ORVOSOK_IDOPONTJAI);
+        List<String> doctorCards = List.of(KOZELGO, SAJAT_UGYELET, ORVOSOK_IDOPONTJAI,
+                RENDELESI_NAPOK);
+        List<String> seniorCards = List.of(KOZELGO, SAJAT_UGYELET, FUGGO_KERELEM,
+                ORVOSOK_IDOPONTJAI, RENDELESI_NAPOK, KIOSZTATLAN_SZOBAK);
+        List<String> directorCards = List.of(KOZELGO, SAJAT_UGYELET, FUGGO_KERELEM,
+                ORVOSOK_IDOPONTJAI, RENDELESI_NAPOK, KIOSZTATLAN_SZOBAK, OSSZES_ALKALMAZOTT);
 
         return Stream.of(
-                szerep("USER", "belek@kip.hu", "asd123", osszes, 1),
-                szerep("NURSE", "leva@kip.hu", "asd123", osszes, 2),
-                szerep("DOCTOR", "dpeter@kip.hu", "asd123", osszes, 3),
-                szerep("SENIOR", "fjanos@kip.hu", "asd123", osszes, 5),
-                szerep("DIRECTOR", "admin@kip.hu", "admin123", osszes, 6)
+                Arguments.of("USER", "belek@kip.hu", "asd123", userMenu, userCards),
+                Arguments.of("NURSE", "leva@kip.hu", "asd123", staffMenu, nurseCards),
+                Arguments.of("DOCTOR", "dpeter@kip.hu", "asd123", staffMenu, doctorCards),
+                Arguments.of("SENIOR", "fjanos@kip.hu", "asd123", staffMenu, seniorCards),
+                Arguments.of("DIRECTOR", "admin@kip.hu", "admin123", directorMenu, directorCards)
         );
     }
 
-    private static Arguments szerep(String nev, String email, String jelszo,
-                                    List<String> osszes, int darab) {
-        return Arguments.of(nev, email, jelszo,
-                osszes.subList(0, darab), osszes.subList(darab, osszes.size()));
-    }
+    // ---------- Segédmetódusok ----------
 
     private void lassitas() {
         if (TEST_DELAY <= 0) {
@@ -165,6 +195,7 @@ class LoginTestSameBrowser {
         lassitas();
     }
 
+    /** Kitölti és elküldi a login űrlapot. */
     private void login(String email, String password) {
         type("email", email);
         type("password", password);
@@ -172,6 +203,7 @@ class LoginTestSameBrowser {
         lassitas();
     }
 
+    /** Sikeres belépés ellenőrzése; hiba esetén a login oldal üzenetével bukik. */
     private void assertDashboardLoaded(String email) {
         wait.until(ExpectedConditions.or(
                 ExpectedConditions.urlContains("/dashboard"),
@@ -201,11 +233,14 @@ class LoginTestSameBrowser {
                 .executeScript("return arguments[0].validationMessage;", field);
     }
 
-    private boolean isMenuVisible(String text) {
-        boolean visible = driver
-                .findElements(By.xpath("//nav//a[normalize-space()='" + text + "']"))
-                .stream().anyMatch(WebElement::isDisplayed);
+    /** A látható, nem üres elemek szövege dokumentumsorrendben. */
+    private List<String> visibleTexts(String xpath) {
+        List<String> texts = driver.findElements(By.xpath(xpath)).stream()
+                .filter(WebElement::isDisplayed)
+                .map(e -> e.getText().trim())
+                .filter(t -> !t.isEmpty())
+                .toList();
         lassitas();
-        return visible;
+        return texts;
     }
 }

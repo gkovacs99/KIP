@@ -6,6 +6,8 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.boot.SpringApplication;
@@ -46,8 +48,6 @@ class DBTest {
     private WebDriver driver;
     private WebDriverWait wait;
 
-    // ---------- Életciklus ----------
-
     @BeforeAll
     void startAppAndBrowser() {
         SpringApplication application = new SpringApplication(KipApplication.class);
@@ -60,7 +60,7 @@ class DBTest {
                 "--spring.datasource.driver-class-name=org.h2.Driver");
         System.out.println("A KIP alkalmazás sikeresen elindult!");
 
-        driver = new ChromeDriver();
+        driver = new EdgeDriver();
         wait = new WebDriverWait(driver, Duration.ofSeconds(15));
         driver.manage().window().maximize();
         lassitas();

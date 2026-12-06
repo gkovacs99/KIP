@@ -7,6 +7,7 @@ import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -26,7 +27,6 @@ public class DoctorTestSeperateBrowser {
     private static final String DOCTOR_EMAIL = "dpeter@kip.hu";
     private static final String DOCTOR_PASSWORD = "asd123";
 
-    /** Lassítás ms-ban. 0-ra állítva teljesen kikapcsol. */
     private static final int TEST_DELAY = 800;
 
     private static final By DUTY_FORM = By.cssSelector("form[action='/duties']");
@@ -40,9 +40,6 @@ public class DoctorTestSeperateBrowser {
     private WebDriver driver;
     private WebDriverWait wait;
 
-    // ---------- Életciklus ----------
-
-    /** Az app egyszer indul az egész osztályra. */
     @BeforeAll
     void startApp() {
         app = new SpringApplication(KipApplication.class)
@@ -58,10 +55,9 @@ public class DoctorTestSeperateBrowser {
         }
     }
 
-    /** Minden teszthez új Chrome ablak, belépés orvosként. */
     @BeforeEach
     void startBrowserAndLogin() {
-        driver = new ChromeDriver();
+        driver = new EdgeDriver();
         wait = new WebDriverWait(driver, Duration.ofSeconds(10));
         driver.manage().window().maximize();
 
@@ -84,8 +80,6 @@ public class DoctorTestSeperateBrowser {
             driver = null;
         }
     }
-
-    // ---------- Ügyeletkezelő oldal ----------
 
     @Test
     void orvosMegnyitjaAzUgyeletKezeloOldalt() {
@@ -201,8 +195,6 @@ public class DoctorTestSeperateBrowser {
         assertFalse(isPresent(buttonContains("Lemondás")),
                 "Az orvos nem láthatja a beteg időpontlemondó gombját.");
     }
-
-    // ---------- Segédmetódusok ----------
 
     private void openDuties() {
         driver.get(BASE_URL + "/duties");

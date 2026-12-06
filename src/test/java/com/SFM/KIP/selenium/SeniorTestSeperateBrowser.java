@@ -9,6 +9,7 @@ import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -31,7 +32,6 @@ public class SeniorTestSeperateBrowser {
     private static final String PASSWORD = "asd123";
     private static final String DOCTOR_EMAIL = "dpeter@kip.hu";
 
-    /** Lassítás ms-ban. 0-ra állítva teljesen kikapcsol. */
     private static final int TEST_DELAY = 1500;
 
     private static final String DUTY_FORM = "form[action='/duties']";
@@ -45,9 +45,7 @@ public class SeniorTestSeperateBrowser {
     /** Egy teszt által létrehozott saját ügyeleti kérelem azonosító adatai. */
     private record Duty(LocalDate date, String start, String end) { }
 
-    // ---------- Életciklus ----------
 
-    /** Az app egyszer indul az egész osztályra. */
     @BeforeAll
     void startApp() {
         app = new SpringApplication(KipApplication.class)
@@ -63,10 +61,9 @@ public class SeniorTestSeperateBrowser {
         }
     }
 
-    /** Minden teszthez új Chrome ablak, belépés SENIOR-ként. */
     @BeforeEach
     void startBrowserAndLogin() {
-        driver = new ChromeDriver();
+        driver = new EdgeDriver();
         wait = new WebDriverWait(driver, Duration.ofSeconds(15));
         driver.manage().window().maximize();
 
@@ -88,7 +85,6 @@ public class SeniorTestSeperateBrowser {
         }
     }
 
-    // ---------- Tesztek ----------
 
     @Test
     void dashboardMegjelenikAKartyakkal() {
@@ -134,11 +130,7 @@ public class SeniorTestSeperateBrowser {
                 "Az új kérelem státuszának jóváhagyásra várónak kell lennie. Sor: " + row.getText());
     }
 
-    /**
-     * Az elvárt működés: a SENIOR törölheti a saját, függőben lévő kérelmét.
-     * Amíg az alkalmazás nem engedi (a DutyController most csak a DOCTOR-nak),
-     * ez a teszt bukik; az app ehhez igazítandó.
-     */
+
     @Test
     void seniorSajatKerelmetTorol() {
         Duty duty = createOwnDuty();
@@ -188,12 +180,6 @@ public class SeniorTestSeperateBrowser {
                 "Kijelentkezés után a bejelentkezési oldalnak kell megjelennie.");
     }
 
-    // ---------- Segédmetódusok ----------
-
-    /**
-     * Egyedi dátummal és idővel elküld egy saját kérelmet, így a korábbi futások
-     * rekordjai nem keverednek az aktuális teszt rekordjával.
-     */
     private Duty createOwnDuty() {
         long unique = System.currentTimeMillis() + counter++;
         LocalDate date = LocalDate.now().plusDays(30 + (unique % 365));

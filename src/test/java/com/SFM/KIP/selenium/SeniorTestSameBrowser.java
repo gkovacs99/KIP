@@ -9,6 +9,8 @@ import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -20,6 +22,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,7 +34,6 @@ public class SeniorTestSameBrowser {
     private static final String PASSWORD = "asd123";
     private static final String DOCTOR_EMAIL = "dpeter@kip.hu";
 
-    /** Lassítás ms-ban. 0-ra állítva teljesen kikapcsol. */
     private static final int TEST_DELAY = 1500;
 
     private static final String DUTY_FORM = "form[action='/duties']";
@@ -42,19 +44,28 @@ public class SeniorTestSameBrowser {
     private WebDriverWait wait;
     private int counter;
 
-    /** Egy teszt által létrehozott saját ügyeleti kérelem azonosító adatai. */
     private record Duty(LocalDate date, String start, String end) { }
-
-    // ---------- Életciklus ----------
 
     @BeforeAll
     void startAppAndBrowser() {
-        app = new SpringApplication(KipApplication.class)
-                .run("--spring.profiles.active=dev", "--server.port=8080");
+        SpringApplication application = new SpringApplication(KipApplication.class);
+        application.setAdditionalProfiles("dev");
+        app = application.run("--server.port=8080");
+        System.out.println("A KIP alkalmazás sikeresen elindult!");
 
-        driver = new ChromeDriver();
-        wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+        EdgeOptions options = new EdgeOptions();
+        options.addArguments(
+                "--disable-features=PasswordLeakDetection",
+                "--disable-save-password-bubble");
+        options.setExperimentalOption("prefs", Map.of(
+                "credentials_enable_service", false,
+                "profile.password_manager_enabled", false,
+                "profile.password_manager_leak_detection", false));
+
+        driver = new EdgeDriver(options);
+        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
         driver.manage().window().maximize();
+        lassitas();
     }
 
     @AfterAll
@@ -70,7 +81,6 @@ public class SeniorTestSameBrowser {
         }
     }
 
-    /** Minden teszt előtt tiszta böngészőállapot, belépés SENIOR-ként. */
     @BeforeEach
     void loginAsSenior() {
         driver.get(BASE_URL + "/login");
@@ -86,8 +96,6 @@ public class SeniorTestSameBrowser {
         wait.until(ExpectedConditions.urlContains("/dashboard"));
         lassitas();
     }
-
-    // ---------- Tesztek ----------
 
     @Test
     void dashboardMegjelenikAKartyakkal() {
@@ -133,11 +141,7 @@ public class SeniorTestSameBrowser {
                 "Az új kérelem státuszának jóváhagyásra várónak kell lennie. Sor: " + row.getText());
     }
 
-    /**
-     * Az elvárt működés: a SENIOR törölheti a saját, függőben lévő kérelmét.
-     * Amíg az alkalmazás nem engedi (a DutyController most csak a DOCTOR-nak),
-     * ez a teszt bukik; az app ehhez igazítandó.
-     */
+
     @Test
     void seniorSajatKerelmetTorol() {
         Duty duty = createOwnDuty();
@@ -187,12 +191,8 @@ public class SeniorTestSameBrowser {
                 "Kijelentkezés után a bejelentkezési oldalnak kell megjelennie.");
     }
 
-    // ---------- Segédmetódusok ----------
 
-    /**
-     * Egyedi dátummal és idővel elküld egy saját kérelmet, így a korábbi futások
-     * rekordjai nem keverednek az aktuális teszt rekordjával.
-     */
+
     private Duty createOwnDuty() {
         long unique = System.currentTimeMillis() + counter++;
         LocalDate date = LocalDate.now().plusDays(30 + (unique % 365));

@@ -8,6 +8,8 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -28,7 +30,6 @@ public class DoctorTestSameBrowser {
     private static final String DOCTOR_EMAIL = "dpeter@kip.hu";
     private static final String DOCTOR_PASSWORD = "asd123";
 
-    /** Lassítás ms-ban. 0-ra állítva teljesen kikapcsol. */
     private static final int TEST_DELAY = 800;
 
     private static final By DUTY_FORM = By.cssSelector("form[action='/duties']");
@@ -42,16 +43,14 @@ public class DoctorTestSameBrowser {
     private WebDriver driver;
     private WebDriverWait wait;
 
-    // ---------- Életciklus ----------
-
     @BeforeAll
     void startAppAndBrowser() {
         app = new SpringApplication(KipApplication.class)
                 .run("--spring.profiles.active=dev", "--server.port=8080");
 
-        ChromeOptions options = new ChromeOptions();
+        EdgeOptions options = new EdgeOptions();
         options.addArguments("--start-maximized");
-        driver = new ChromeDriver(options);
+        driver = new EdgeDriver(options);
         wait = new WebDriverWait(driver, Duration.ofSeconds(10));
     }
 
@@ -68,7 +67,6 @@ public class DoctorTestSameBrowser {
         }
     }
 
-    /** Minden teszt előtt tiszta böngészőállapot, belépés orvosként. */
     @BeforeEach
     void loginAsDoctor() {
         driver.get(BASE_URL + "/login");
@@ -86,8 +84,6 @@ public class DoctorTestSameBrowser {
         wait.until(ExpectedConditions.not(ExpectedConditions.urlContains("/login")));
         lassitas();
     }
-
-    // ---------- Ügyeletkezelő oldal ----------
 
     @Test
     @Order(1)
@@ -170,8 +166,6 @@ public class DoctorTestSameBrowser {
                 "Az orvos nem hozhat létre kötelező ügyeletet.");
     }
 
-    // ---------- Időpontok ----------
-
     @Test
     @Order(5)
     void orvosEllenorziABetegekAltalLefoglaltIdopontokat() {
@@ -207,8 +201,6 @@ public class DoctorTestSameBrowser {
         assertFalse(isPresent(buttonContains("Lemondás")),
                 "Az orvos nem láthatja a beteg időpontlemondó gombját.");
     }
-
-    // ---------- Segédmetódusok ----------
 
     private void openDuties() {
         driver.get(BASE_URL + "/duties");

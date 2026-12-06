@@ -1,3 +1,4 @@
+
 package com.SFM.KIP.selenium;
 
 import com.SFM.KIP.KipApplication;
@@ -125,7 +126,20 @@ class NurseTestSameBrowser {
 
     @Test
     void ugyeleteimOldalMegnyilik() {
-        visible(DUTIES_LINK).click();
+        WebElement link = visible(DUTIES_LINK);
+
+        // Görgetés a hivatkozáshoz, a képernyő közepére
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].scrollIntoView({behavior: 'smooth', block: 'center'});",
+                link
+        );
+
+        lassitas();
+
+        // Megvárjuk, amíg a hivatkozás kattintható lesz
+        wait.until(ExpectedConditions.elementToBeClickable(DUTIES_LINK));
+
+        link.click();
         lassitas();
 
         wait.until(ExpectedConditions.urlContains("/duties"));

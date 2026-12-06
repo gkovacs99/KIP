@@ -1,8 +1,11 @@
+
 package com.SFM.KIP.selenium;
 
 import com.SFM.KIP.KipApplication;
 import org.junit.jupiter.api.*;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.ElementClickInterceptedException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.edge.EdgeDriver;
@@ -124,10 +127,32 @@ class NurseTestSeperateBrowser {
 
     @Test
     void ugyeleteimOldalMegnyilik() {
-        visible(DUTIES_LINK).click();
+        WebElement link = visible(DUTIES_LINK);
+
+        // Görgetés a hivatkozáshoz, a képernyő közepére
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].scrollIntoView({behavior: 'smooth', block: 'center'});",
+                link
+        );
+
         lassitas();
 
+        // Megvárjuk, amíg a hivatkozás kattintható lesz
+        wait.until(ExpectedConditions.elementToBeClickable(DUTIES_LINK));
+
+        try {
+            link.click();
+        } catch (ElementClickInterceptedException e) {
+            // Ha egy másik elem elfogja a kattintást, újrapróbáljuk
+            ((JavascriptExecutor) driver).executeScript(
+                    "arguments[0].click();",
+                    link
+            );
+        }
+
         wait.until(ExpectedConditions.urlContains("/duties"));
+        lassitas();
+
         assertTrue(driver.getCurrentUrl().contains("/duties"),
                 "Az Ügyeleteim oldal nem nyílt meg!");
     }
